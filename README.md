@@ -66,7 +66,7 @@ it-support-ticket-management-api/
 │       ├── __init__.py
 │       ├── users.py
 │       └── tickets.py
-├── postman/
+├── Postman/
 │   └── IT-Support-Ticket-Management-API.postman_collection.json
 ├── .env                 # Local only; do not commit
 ├── .gitignore
@@ -231,7 +231,7 @@ PUT requires all editable ticket fields. PATCH accepts only the fields being cha
 
 1. Start MySQL and the FastAPI application.
 2. Open Swagger UI at `/docs` and try the endpoints.
-3. Import `postman/IT-Support-Ticket-Management-API.postman_collection.json` into Postman.
+3. Import `Postman/IT-Support-Ticket-Management-API.postman_collection.json` into Postman.
 4. Keep the collection variable `baseUrl` set to `http://127.0.0.1:8000` unless the server uses another address.
 5. Run requests in order. The collection saves `userId`, `userEmail` and `ticketId` after the create requests and uses them in later requests.
 6. Run the delete request near the end; it deletes the test ticket created by the collection.
