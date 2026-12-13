@@ -7,9 +7,9 @@ from typing import Literal
 
 # Schema for User creation
 class UserCreate(BaseModel):
-     name: str = Field(min_length = 2, max_length = 1000)
+     name: str = Field(min_length = 2, max_length = 100)
      email: EmailStr
-     department: str = Field(min_length = 2, max_length = 1000)
+     department: str = Field(min_length = 2, max_length = 100)
 
 # Schema for returning User data
 class UserResponse(BaseModel):
@@ -23,7 +23,7 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class TicketCreate(BaseModel):
-     title: str = Field(min_length=3, max_length=200)
+     title: str = Field(min_length=3, max_length=100)
      description: str = Field(min_length=5)
      category:str = Field(min_length=2, max_length=50)
      priority: Literal["Low","Medium","High"] = "Medium"
@@ -54,22 +54,22 @@ class TicketResponse(BaseModel):
      model_config = ConfigDict(from_attributes=True)
 
 class TicketUpdate(BaseModel):
-     title: str = Field(min_length=3, max_length=200)
+     title: str = Field(min_length=3, max_length=100)
      description: str = Field(min_length=5)
      category:str = Field(min_length=2, max_length=50)
-     priority: Literal["Low","Medium","High"] = "Medium"
+     priority: Literal["Low","Medium","High"]
      status: Literal[
           "Open",
           "In Progress",
          "Resolved",
           "Closed"
-     ] = "Open"
+     ]
 
 class TicketPatch(BaseModel):
      title: str | None = Field (
           default=None,
           min_length=3,
-          max_length=200
+          max_length=100
      )
      description: str | None = Field(
           default=None,

@@ -56,7 +56,7 @@ def create_ticket_endpoint(
 def read_tickets(
      status: Literal[
                "Open",
-               "In Progrss",
+               "In Progress",
                "Resolved",
                "Closed"
           ] | None = Query(default=None),
