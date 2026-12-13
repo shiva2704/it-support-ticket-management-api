@@ -1,0 +1,1 @@
+{"detail":[{"type":"literal_error","loc":["body","priority"],"msg":"Input should be 'Low', 'Medium' or 'High'","input":"Urgent","ctx":{"expected":"'Low', 'Medium' or 'High'"}}]}

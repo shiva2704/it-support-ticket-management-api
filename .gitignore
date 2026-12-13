@@ -1,0 +1,29 @@
+# Virtual Environments
+.venv/
+venv/
+
+# Environmental Variables
+.env
+.env.*
+
+# Allow example configuration
+!.env.example
+
+# Python Cache Files
+__pycache__/
+*.py[cod]
+
+# Testing
+.pytest_cache/
+.coverage
+
+#IDE Settings
+.vscode/
+.idea/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

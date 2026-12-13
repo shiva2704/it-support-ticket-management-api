@@ -1,0 +1,688 @@
+{
+  "info": {
+    "_postman_id": "a4b8d177-39a2-45a8-b741-bc3b18e9c1a2",
+    "name": "IT Support Ticket Management API",
+    "description": "MVP API test collection. Run requests in order. Set baseUrl to http://127.0.0.1:8000. Requests 01 and 06 save userId and ticketId for subsequent requests. Requests explicitly marked expect 409/422/404 test error handling. Run deletion requests 15-16 last because they remove the test ticket.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ticketId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Create test employee",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Creates a fresh employee email for each run and saves the returned user ID to the collection variable userId.",
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test Employee\",\n  \"email\": \"{{userEmail}}\",\n  \"department\": \"IT Support\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('userEmail', `postman.${Date.now()}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+              "const data = pm.response.json();",
+              "pm.test('Response includes employee ID', function () { pm.expect(data).to.have.property('id'); });",
+              "pm.collectionVariables.set('userId', data.id);",
+              "pm.collectionVariables.set('userEmail', data.email);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Get all employees",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Returns employees using the current API pagination defaults.",
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Get employee by saved ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Uses userId saved by request 01.",
+        "url": {
+          "raw": "{{baseUrl}}/users/{{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Returned ID matches userId', function () { pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('userId'))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Duplicate employee email (expect 409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Reuses the email from request 01. Expected result: 409 Conflict.",
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test Employee\",\n  \"email\": \"{{userEmail}}\",\n  \"department\": \"IT Support\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409 Conflict', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Invalid employee email (expect 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Expected result: Pydantic rejects the invalid email with HTTP 422.",
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Invalid Email Test\",\n  \"email\": \"not-an-email\",\n  \"department\": \"IT Support\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422 Unprocessable Content', function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Create ticket for saved employee",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Creates a ticket for the employee created by request 01. Ticket status defaults to Open. Saves the returned ticket ID to ticketId.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman test - VPN connectivity\",\n  \"description\": \"Testing the ticket creation workflow from the Postman collection.\",\n  \"category\": \"Network\",\n  \"priority\": \"Medium\",\n  \"requester_id\": \"{{userId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+              "const data = pm.response.json();",
+              "pm.test('Response includes ticket ID', function () { pm.expect(data).to.have.property('id'); });",
+              "pm.collectionVariables.set('ticketId', data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Get all tickets",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Returns tickets, newest first, subject to the API limit and offset.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Get ticket by saved ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Uses ticketId saved by request 06.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets",
+            "{{ticketId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Returned ID matches ticketId', function () { pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('ticketId'))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Filter tickets by status, priority and requester",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Expected to include the ticket created by request 06, provided it has not subsequently been updated or deleted.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets?status=Open&priority=Medium&requester_id={{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets?status=Open&priority=Medium&requester_id={{userId}}"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "Open",
+              "description": "Filter by ticket status"
+            },
+            {
+              "key": "priority",
+              "value": "Medium",
+              "description": "Filter by priority"
+            },
+            {
+              "key": "requester_id",
+              "value": "{{userId}}",
+              "description": "Filter by requester employee ID"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "const data = pm.response.json();",
+              "pm.test('Response is an array', function () { pm.expect(data).to.be.an('array'); });",
+              "const expectedTicketId = String(pm.collectionVariables.get('ticketId'));",
+              "pm.test('Filtered results include the ticket just created', function () {",
+              "    pm.expect(data.some(ticket => String(ticket.id) === expectedTicketId)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Ticket pagination",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Returns up to 10 tickets starting at offset 0.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets?skip=0&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets?skip=0&limit=10"
+          ],
+          "query": [
+            {
+              "key": "skip",
+              "value": "0",
+              "description": "Number of records to skip"
+            },
+            {
+              "key": "limit",
+              "value": "10",
+              "description": "Maximum records to return"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - PUT replace ticket",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Replaces all editable ticket details. Run after creating a ticket.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets",
+            "{{ticketId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman test - VPN connectivity updated\",\n  \"description\": \"Testing complete replacement of editable ticket details.\",\n  \"category\": \"Network\",\n  \"priority\": \"High\",\n  \"status\": \"In Progress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "const data = pm.response.json();",
+              "pm.test('Priority is High', function () { pm.expect(data.priority).to.eql('High'); });",
+              "pm.test('Status is In Progress', function () { pm.expect(data.status).to.eql('In Progress'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - PATCH update ticket priority",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Changes only the priority; other ticket fields should remain unchanged.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets",
+            "{{ticketId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"priority\": \"Low\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+              "const data = pm.response.json();",
+              "pm.test('Priority is Low', function () { pm.expect(data.priority).to.eql('Low'); });",
+              "pm.test('Status remains In Progress', function () { pm.expect(data.status).to.eql('In Progress'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Invalid ticket priority (expect 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Expected result: 422 because Urgent is not an allowed priority.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Invalid priority test\",\n  \"description\": \"This request should fail validation.\",\n  \"category\": \"Network\",\n  \"priority\": \"Urgent\",\n  \"requester_id\": \"{{userId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422 Unprocessable Content', function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Nonexistent requester (expect 404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Expected result: 404 because requester 999999 should not exist. Adjust if that ID exists in your database.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Missing requester test\",\n  \"description\": \"This request references an employee that should not exist.\",\n  \"category\": \"Network\",\n  \"priority\": \"Medium\",\n  \"requester_id\": 999999\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404 Not Found', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Delete saved test ticket",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "description": "Deletes the ticket created by request 06. Expected result: 204 with no response body.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets",
+            "{{ticketId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204 No Content', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Get deleted ticket (expect 404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Confirms that the ticket deleted by request 15 is no longer available.",
+        "url": {
+          "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tickets",
+            "{{ticketId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404 Not Found', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - Get nonexistent employee (expect 404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Expected result: 404. Adjust the ID if it exists in your database.",
+        "url": {
+          "raw": "{{baseUrl}}/users/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "999999"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404 Not Found', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

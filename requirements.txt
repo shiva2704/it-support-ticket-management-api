@@ -1,0 +1,17 @@
+#FastAPI Framework
+fastapi
+
+#ASGI Application Server
+uvicorn[standard]
+
+#Database ORM
+SQLAlchemy>=2.0,<3.0
+
+#MySQL Database Driver
+PyMySQL[rsa]>=1.1,<2.0
+
+#Data Validation
+pydantic[email]>=2.0,<3.0
+
+#Environment Variable Management
+python-dotenv>=1.0,<2.0
